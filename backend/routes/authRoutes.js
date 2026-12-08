@@ -67,7 +67,7 @@ router.post('/register', async (req, res, next) => {
 // POST /api/v1/auth/login
 router.post('/login', async (req, res, next) => {
   try {
-    const { email, password } = req.body || {};
+    const { email, password, role } = req.body || {};
 
     if (!email || !password) {
       return res.status(400).json({
@@ -89,6 +89,17 @@ router.post('/login', async (req, res, next) => {
       return res.status(401).json({
         success: false,
         message: 'Invalid email or password.',
+      });
+    }
+
+    const requestedRole = typeof role === 'string' ? role.toLowerCase().trim() : '';
+    if (requestedRole && ['customer', 'agent'].includes(requestedRole) && customer.role !== requestedRole) {
+      return res.status(403).json({
+        success: false,
+        message:
+          requestedRole === 'agent'
+            ? 'This account is not an agent account. Please select Customer login.'
+            : 'This account is registered as an agent. Please select Agent login.',
       });
     }
 

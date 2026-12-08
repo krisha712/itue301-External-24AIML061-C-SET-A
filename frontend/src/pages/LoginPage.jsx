@@ -8,6 +8,7 @@ export default function LoginPage() {
   const navigate = useNavigate();
 
   const [mode, setMode] = useState('login');
+  const [loginRole, setLoginRole] = useState('customer');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -28,7 +29,7 @@ export default function LoginPage() {
       const endpoint = mode === 'login' ? '/auth/login' : '/auth/register';
       const payload =
         mode === 'login'
-          ? { email, password }
+          ? { email, password, role: loginRole }
           : { name, email, password, phone };
 
       const { data } = await apiRequest(endpoint, {
@@ -47,8 +48,14 @@ export default function LoginPage() {
     }
   };
 
-  const fillDemoCredentials = (demoEmail, demoPass) => {
+  const selectLoginRole = (selectedRole) => {
+    setLoginRole(selectedRole);
+    setError('');
+  };
+
+  const fillDemoCredentials = (demoEmail, demoPass, demoRole = 'customer') => {
     setMode('login');
+    setLoginRole(demoRole);
     setError('');
     setEmail(demoEmail);
     setPassword(demoPass);
@@ -106,13 +113,42 @@ export default function LoginPage() {
           </div>
 
           <h2 className="auth-title">
-            {mode === 'login' ? 'Welcome back to SwiftParcel' : 'Register Customer Account'}
+            {mode === 'login'
+              ? loginRole === 'agent'
+                ? 'Agent Portal Sign In'
+                : 'Customer Sign In'
+              : 'Register Customer Account'}
           </h2>
           <p className="auth-subtitle">
             {mode === 'login'
-              ? 'Sign in with your email and password to manage parcels.'
+              ? loginRole === 'agent'
+                ? 'Sign in as an agent to manage operational hubs and parcel dispatch.'
+                : 'Sign in as a customer to book and track your shipments.'
               : 'Create a customer account to book and track shipments.'}
           </p>
+
+          {mode === 'login' && (
+            <div className="login-role-group" role="group" aria-label="Select login account type">
+              <button
+                type="button"
+                aria-pressed={loginRole === 'customer'}
+                className={`login-role-option ${loginRole === 'customer' ? 'active' : ''}`}
+                onClick={() => selectLoginRole('customer')}
+              >
+                <span className="login-role-title">Customer</span>
+                <span className="login-role-desc">Book &amp; track parcels</span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={loginRole === 'agent'}
+                className={`login-role-option ${loginRole === 'agent' ? 'active' : ''}`}
+                onClick={() => selectLoginRole('agent')}
+              >
+                <span className="login-role-title">Agent</span>
+                <span className="login-role-desc">Manage hubs &amp; dispatch</span>
+              </button>
+            </div>
+          )}
 
           {error && (
             <div className="alert alert-error" role="alert">
@@ -143,7 +179,11 @@ export default function LoginPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@swiftparcel.in"
+                placeholder={
+                  mode === 'login' && loginRole === 'agent'
+                    ? 'agent@swiftparcel.in'
+                    : 'you@swiftparcel.in'
+                }
               />
             </div>
 
@@ -179,7 +219,9 @@ export default function LoginPage() {
                   ? 'Signing in...'
                   : 'Creating account...'
                 : mode === 'login'
-                ? 'Sign In'
+                ? loginRole === 'agent'
+                  ? 'Sign In as Agent'
+                  : 'Sign In as Customer'
                 : 'Register'}
             </button>
           </form>
@@ -190,14 +232,16 @@ export default function LoginPage() {
               <button
                 type="button"
                 className="btn btn-outline btn-xs"
-                onClick={() => fillDemoCredentials('krisha@swiftparcel.in', 'Password@123')}
+                onClick={() =>
+                  fillDemoCredentials('krisha@swiftparcel.in', 'Password@123', 'customer')
+                }
               >
                 Fill Customer
               </button>
               <button
                 type="button"
                 className="btn btn-outline btn-xs"
-                onClick={() => fillDemoCredentials('agent@swiftparcel.in', 'Agent@123')}
+                onClick={() => fillDemoCredentials('agent@swiftparcel.in', 'Agent@123', 'agent')}
               >
                 Fill Agent
               </button>
