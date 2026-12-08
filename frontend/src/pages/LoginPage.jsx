@@ -1,0 +1,195 @@
+import { useState } from 'react';
+import { Navigate, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+
+export default function LoginPage() {
+  const { token, role, login } = useAuth();
+  const navigate = useNavigate();
+
+  const [mode, setMode] = useState('login');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [phone, setPhone] = useState('');
+  const [error, setError] = useState('');
+
+  if (token) {
+    return <Navigate to={role === 'agent' ? '/agent' : '/my-parcels'} replace />;
+  }
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    setError('');
+
+    if (!email.trim() || password.length < 6) {
+      setError('Please enter a valid email and a password of at least 6 characters.');
+      return;
+    }
+
+    const assignedRole = email.toLowerCase().includes('agent') ? 'agent' : 'customer';
+    const customerData = {
+      name: mode === 'register' && name.trim() ? name.trim() : 'Krisha Shah',
+      email: email.trim().toLowerCase(),
+      phone: phone.trim(),
+      role: assignedRole,
+    };
+
+    login(customerData, 'task1-session-token');
+    navigate(assignedRole === 'agent' ? '/agent' : '/my-parcels', { replace: true });
+  };
+
+  const fillDemoCredentials = (demoEmail, demoPass) => {
+    setMode('login');
+    setError('');
+    setEmail(demoEmail);
+    setPassword(demoPass);
+  };
+
+  return (
+    <div className="auth-layout">
+      <section className="auth-hero">
+        <div className="hero-badge">SWIFTPARCEL LOGISTICS NETWORK</div>
+        <h1>Fast, Transparent Courier Booking & Real-Time Parcel Tracking</h1>
+        <p>
+          Book standard or express shipments across operational regional hubs, calculate instant
+          transparent fares, and track every stage from booking to doorstep delivery.
+        </p>
+
+        <div className="hero-highlights">
+          <div className="highlight-card">
+            <span className="highlight-title">Instant Fare Engine</span>
+            <span className="highlight-desc">Transparent pricing with Express 1.5x priority</span>
+          </div>
+          <div className="highlight-card">
+            <span className="highlight-title">Role-Protected Routing</span>
+            <span className="highlight-desc">Customer and Agent views guarded by AuthContext</span>
+          </div>
+        </div>
+      </section>
+
+      <section className="auth-card-wrap">
+        <div className="auth-card">
+          <div className="auth-tabs" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'login'}
+              className={`auth-tab ${mode === 'login' ? 'active' : ''}`}
+              onClick={() => {
+                setMode('login');
+                setError('');
+              }}
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'register'}
+              className={`auth-tab ${mode === 'register' ? 'active' : ''}`}
+              onClick={() => {
+                setMode('register');
+                setError('');
+              }}
+            >
+              Create Account
+            </button>
+          </div>
+
+          <h2 className="auth-title">
+            {mode === 'login' ? 'Welcome back to SwiftParcel' : 'Register Customer Account'}
+          </h2>
+          <p className="auth-subtitle">
+            {mode === 'login'
+              ? 'Sign in with your email and password to manage parcels.'
+              : 'Create a customer account to book and track shipments.'}
+          </p>
+
+          {error && (
+            <div className="alert alert-error" role="alert">
+              {error}
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="form-stack">
+            {mode === 'register' && (
+              <div className="form-group">
+                <label htmlFor="name">Full Name</label>
+                <input
+                  id="name"
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Krisha Shah"
+                />
+              </div>
+            )}
+
+            <div className="form-group">
+              <label htmlFor="email">Email Address</label>
+              <input
+                id="email"
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@swiftparcel.in"
+              />
+            </div>
+
+            {mode === 'register' && (
+              <div className="form-group">
+                <label htmlFor="phone">Phone Number</label>
+                <input
+                  id="phone"
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="9876543210"
+                />
+              </div>
+            )}
+
+            <div className="form-group">
+              <label htmlFor="password">Password</label>
+              <input
+                id="password"
+                type="password"
+                required
+                minLength={6}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Minimum 6 characters"
+              />
+            </div>
+
+            <button type="submit" className="btn btn-primary btn-full">
+              {mode === 'login' ? 'Sign In' : 'Register'}
+            </button>
+          </form>
+
+          <div className="demo-box">
+            <span className="demo-title">Test Accounts</span>
+            <div className="demo-buttons">
+              <button
+                type="button"
+                className="btn btn-outline btn-xs"
+                onClick={() => fillDemoCredentials('krisha@swiftparcel.in', 'Password@123')}
+              >
+                Fill Customer
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline btn-xs"
+                onClick={() => fillDemoCredentials('agent@swiftparcel.in', 'Agent@123')}
+              >
+                Fill Agent
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
