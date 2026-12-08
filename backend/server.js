@@ -6,6 +6,7 @@ const cors = require('cors');
 
 const requestLogger = require('./middleware/requestLogger');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
+const registerNotificationListeners = require('./listeners/notificationListener');
 
 const authRoutes = require('./routes/authRoutes');
 const hubRoutes = require('./routes/hubRoutes');
@@ -13,9 +14,11 @@ const parcelRoutes = require('./routes/parcelRoutes');
 
 const app = express();
 
+// Register event-driven notification listeners
+registerNotificationListeners();
+
 // Required middleware order: requestLogger -> express.json() -> routes -> 404 -> error handler
 app.use(requestLogger);
-
 const allowedOrigins = [
   process.env.CLIENT_URL || 'http://localhost:5173',
   'http://localhost:5173',
@@ -72,3 +75,4 @@ mongoose
   });
 
 module.exports = app;
+
