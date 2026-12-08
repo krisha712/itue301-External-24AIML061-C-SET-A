@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { apiRequest } from '../utils/api';
 
 export default function LoginPage() {
   const { token, role, login } = useAuth();
@@ -11,31 +12,39 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [phone, setPhone] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
   if (token) {
     return <Navigate to={role === 'agent' ? '/agent' : '/my-parcels'} replace />;
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setSubmitting(true);
 
-    if (!email.trim() || password.length < 6) {
-      setError('Please enter a valid email and a password of at least 6 characters.');
-      return;
+    try {
+      const endpoint = mode === 'login' ? '/auth/login' : '/auth/register';
+      const payload =
+        mode === 'login'
+          ? { email, password }
+          : { name, email, password, phone };
+
+      const { data } = await apiRequest(endpoint, {
+        method: 'POST',
+        body: payload,
+      });
+
+      login(data.customer, data.token);
+      navigate(data.customer?.role === 'agent' ? '/agent' : '/my-parcels', {
+        replace: true,
+      });
+    } catch (err) {
+      setError(err.message || 'Authentication failed. Please check your credentials.');
+    } finally {
+      setSubmitting(false);
     }
-
-    const assignedRole = email.toLowerCase().includes('agent') ? 'agent' : 'customer';
-    const customerData = {
-      name: mode === 'register' && name.trim() ? name.trim() : 'Krisha Shah',
-      email: email.trim().toLowerCase(),
-      phone: phone.trim(),
-      role: assignedRole,
-    };
-
-    login(customerData, 'task1-session-token');
-    navigate(assignedRole === 'agent' ? '/agent' : '/my-parcels', { replace: true });
   };
 
   const fillDemoCredentials = (demoEmail, demoPass) => {
@@ -58,11 +67,11 @@ export default function LoginPage() {
         <div className="hero-highlights">
           <div className="highlight-card">
             <span className="highlight-title">Instant Fare Engine</span>
-            <span className="highlight-desc">Transparent pricing with Express 1.5x priority</span>
+            <span className="highlight-desc">Server-verified pricing with Express 1.5x priority</span>
           </div>
           <div className="highlight-card">
-            <span className="highlight-title">Role-Protected Routing</span>
-            <span className="highlight-desc">Customer and Agent views guarded by AuthContext</span>
+            <span className="highlight-title">Hub Caching & Events</span>
+            <span className="highlight-desc">Low-latency hub lookup with async dispatch alerts</span>
           </div>
         </div>
       </section>
@@ -164,13 +173,19 @@ export default function LoginPage() {
               />
             </div>
 
-            <button type="submit" className="btn btn-primary btn-full">
-              {mode === 'login' ? 'Sign In' : 'Register'}
+            <button type="submit" className="btn btn-primary btn-full" disabled={submitting}>
+              {submitting
+                ? mode === 'login'
+                  ? 'Signing in...'
+                  : 'Creating account...'
+                : mode === 'login'
+                ? 'Sign In'
+                : 'Register'}
             </button>
           </form>
 
           <div className="demo-box">
-            <span className="demo-title">Test Accounts</span>
+            <span className="demo-title">Seeded Test Accounts</span>
             <div className="demo-buttons">
               <button
                 type="button"
@@ -193,3 +208,4 @@ export default function LoginPage() {
     </div>
   );
 }
+
